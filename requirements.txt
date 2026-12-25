@@ -1,0 +1,6 @@
+
+numpy==2.4.4
+nltk==3.9.3
+sentence-transformers==6.2.0
+streamlit==1.57.0
+matplotlib==3.10.9

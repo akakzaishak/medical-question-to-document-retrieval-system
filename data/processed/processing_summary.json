@@ -1,0 +1,31 @@
+{
+    "dataset": "NFCorpus",
+    "query_type": "nontopic-titles",
+    "preprocessing": [
+        "lowercasing",
+        "alphabetic_tokenization",
+        "punctuation_and_number_removal",
+        "english_stopword_removal",
+        "porter_stemming"
+    ],
+    "document_count": 3633,
+    "total_document_tokens": 549592,
+    "average_document_tokens": 151.28,
+    "query_statistics": {
+        "train": {
+            "queries": 1141,
+            "queries_with_qrels": 1141,
+            "tokens": 4598
+        },
+        "dev": {
+            "queries": 144,
+            "queries_with_qrels": 144,
+            "tokens": 584
+        },
+        "test": {
+            "queries": 144,
+            "queries_with_qrels": 144,
+            "tokens": 556
+        }
+    }
+}

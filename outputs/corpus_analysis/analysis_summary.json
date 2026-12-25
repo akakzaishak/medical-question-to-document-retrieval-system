@@ -1,0 +1,34 @@
+{
+    "dataset": "NFCorpus",
+    "document_count": 3633,
+    "zipf": {
+        "total_tokens": 549592,
+        "vocabulary_size": 16454
+    },
+    "heap": {
+        "K": 17.62131093527385,
+        "beta": 0.5173179704055264,
+        "sample_count": 51
+    },
+    "leading_digits": {
+        "total_numbers": 47586,
+        "counts": {
+            "1": 14526,
+            "2": 9739,
+            "3": 5058,
+            "4": 3524,
+            "5": 3661,
+            "6": 2860,
+            "7": 2190,
+            "8": 2101,
+            "9": 3927
+        }
+    },
+    "bag_of_words": {
+        "total_documents": 3633,
+        "vocabulary_size": 16454,
+        "nonzero_entries": 331558,
+        "matrix_density": 0.005546546016351134,
+        "representation": "Sparse document-term frequency dictionaries"
+    }
+}
