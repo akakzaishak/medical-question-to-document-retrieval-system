@@ -1,21 +1,58 @@
 
 import re
-import nltk
+from pathlib import Path
 
-from nltk.corpus import stopwords
 from nltk.stem import PorterStemmer
 
 
 # ============================================================
-# 1. LOAD ENGLISH STOPWORDS
+# 1. LOAD NFCORPUS STOPWORDS
 # ============================================================
 
-try:
-    ENGLISH_STOPWORDS = set(stopwords.words("english"))
+PROJECT_ROOT = Path(__file__).resolve().parent.parent
 
-except LookupError:
-    nltk.download("stopwords")
-    ENGLISH_STOPWORDS = set(stopwords.words("english"))
+DEFAULT_STOPWORDS_PATH = (
+    PROJECT_ROOT
+    / "data"
+    / "raw"
+    / "nfcorpus"
+    / "nfcorpus"
+    / "raw"
+    / "stopwords.large"
+)
+
+
+def load_stopwords(stopwords_path=DEFAULT_STOPWORDS_PATH):
+    """
+    Load the stopword list supplied with NFCorpus.
+
+    Each non-empty line represents one stopword.
+    Entries are converted to lowercase to match tokenization.
+    """
+
+    path = Path(stopwords_path)
+
+    if not path.is_file():
+        raise FileNotFoundError(
+            f"NFCorpus stopword file not found: {path}"
+        )
+
+    with path.open("r", encoding="utf-8") as file:
+        words = {
+            line.strip().lower()
+            for line in file
+            if line.strip()
+        }
+
+    if not words:
+        raise ValueError(
+            f"The stopword file is empty: {path}"
+        )
+
+    return words
+
+
+NFCORPUS_STOPWORDS = load_stopwords()
 
 
 # ============================================================
@@ -24,12 +61,19 @@ except LookupError:
 
 class TextPreprocessor:
 
-    def __init__(self, remove_stopwords=True):
+    def __init__(
+        self,
+        remove_stopwords=True,
+        stopwords_path=None
+    ):
 
-        self.stopwords = ENGLISH_STOPWORDS
+        if stopwords_path is None:
+            self.stopwords = NFCORPUS_STOPWORDS.copy()
+        else:
+            self.stopwords = load_stopwords(stopwords_path)
+
         self.stemmer = PorterStemmer()
 
-        # Enable or disable stopword removal.
         self.remove_stopwords_enabled = remove_stopwords
 
     # --------------------------------------------------------
@@ -58,14 +102,11 @@ class TextPreprocessor:
         if not self.remove_stopwords_enabled:
             return tokens
 
-        processed_tokens = []
-
-        for token in tokens:
-
-            if token not in self.stopwords:
-                processed_tokens.append(token)
-
-        return processed_tokens
+        return [
+            token
+            for token in tokens
+            if token.lower() not in self.stopwords
+        ]
 
     # --------------------------------------------------------
     # Porter stemming
@@ -73,15 +114,10 @@ class TextPreprocessor:
 
     def stem_tokens(self, tokens):
 
-        processed_tokens = []
-
-        for token in tokens:
-
-            stemmed_token = self.stemmer.stem(token)
-
-            processed_tokens.append(stemmed_token)
-
-        return processed_tokens
+        return [
+            self.stemmer.stem(token)
+            for token in tokens
+        ]
 
     # --------------------------------------------------------
     # Complete preprocessing pipeline
@@ -89,10 +125,10 @@ class TextPreprocessor:
 
     def preprocess(self, text):
 
-        # Step 1: Tokenization.
+        # Step 1: Tokenization and lowercasing.
         tokens = self.tokenize(text)
 
-        # Step 2: Stopword removal.
+        # Step 2: NFCorpus stopword removal.
         tokens = self.remove_stopwords(tokens)
 
         # Step 3: Porter stemming.
@@ -115,7 +151,6 @@ class TextPreprocessor:
 # 3. CREATE DEFAULT PREPROCESSOR
 # ============================================================
 
-# Stopword removal is enabled by default.
 preprocessor = TextPreprocessor(remove_stopwords=True)
 
 

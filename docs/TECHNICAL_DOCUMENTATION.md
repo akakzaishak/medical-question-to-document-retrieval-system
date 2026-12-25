@@ -1,416 +1,581 @@
-# MedIR — Technical Documentation
-
-## Medical Question-to-Document Retrieval System
-
----
+# MedIR — Medical Question-to-Document Retrieval System
 
 ## 1. Introduction
 
-MedIR is an information retrieval system designed to search medical literature using natural-language queries. It provides several retrieval approaches, including Boolean retrieval, phrase search, proximity search, TF-IDF, BM25, and semantic retrieval.
+MedIR is an Information Retrieval (IR) system designed to retrieve relevant medical documents in response to user queries.
 
-The project uses the **NFCorpus** dataset, which contains medical and nutritional documents paired with information needs and relevance judgments.
+The project uses the NFCorpus medical information retrieval dataset and implements several retrieval approaches, ranging from traditional lexical retrieval methods to semantic retrieval based on sentence embeddings.
 
-The main objective is to implement and compare different information retrieval techniques, evaluate their effectiveness, and integrate them into an interactive web application.
+The main objectives are:
 
-### 1.1 Main objectives
-
-- Implement a complete text preprocessing pipeline.
-- Build a positional inverted index for efficient document retrieval.
-- Support Boolean, phrase, and proximity queries.
-- Implement and compare TF-IDF and BM25 ranking.
-- Integrate semantic retrieval using sentence embeddings.
-- Evaluate ranked retrieval models using standard IR metrics.
+- Preprocess medical documents and queries.
+- Build a positional inverted index.
+- Support Boolean, phrase, and proximity searching.
+- Implement ranked retrieval using TF-IDF and BM25.
+- Explore semantic retrieval using Sentence Transformers.
+- Evaluate retrieval effectiveness using standard IR metrics.
+- Analyze the statistical properties of the document collection.
 - Provide an interactive interface through Streamlit.
 
----
+The system is implemented in Python and organized into separate modules to facilitate testing, maintenance, and future development.
 
 ## 2. System Architecture
 
-MedIR is organized into three principal layers:
+MedIR follows a modular architecture consisting of five main stages.
 
-1. **Data layer:** Stores the original NFCorpus data, processed documents, queries, relevance judgments, and positional index.
-2. **Retrieval layer:** Implements preprocessing, indexing, retrieval algorithms, and evaluation.
-3. **Application layer:** Provides the Streamlit interface through which users interact with the retrieval system.
+### 2.1 Dataset Loading
 
-### 2.1 Processing workflow
+The system loads the NFCorpus dataset, including:
 
-The general workflow is:
+- Medical documents.
+- Queries.
+- Relevance judgments (qrels).
+- The NFCorpus-provided stopword list.
 
-1. Load the NFCorpus dataset.
-2. Extract documents, queries, and relevance judgments.
-3. Preprocess document and query text.
-4. Construct the positional inverted index.
-5. Initialize the retrieval methods.
-6. Process a user's query.
-7. Retrieve or rank matching documents.
-8. Display the results.
-9. Evaluate ranked retrieval methods using the test queries and relevance judgments.
+The dataset is loaded and converted into a structured representation suitable for indexing and retrieval.
 
----
+### 2.2 Text Preprocessing
+
+Documents and queries are processed using the same preprocessing pipeline:
+
+1. Lowercase conversion.
+2. Tokenization.
+3. Stopword removal.
+4. Porter stemming.
+
+The resulting tokens are used by the indexing and lexical retrieval components.
+
+### 2.3 Indexing
+
+The system builds a positional inverted index containing:
+
+- Terms.
+- Document frequencies.
+- Document identifiers.
+- Term positions within documents.
+
+This structure supports efficient Boolean, phrase, proximity, and ranked retrieval.
+
+### 2.4 Retrieval
+
+The system implements six retrieval methods:
+
+1. Boolean retrieval.
+2. Phrase retrieval.
+3. Proximity retrieval.
+4. TF-IDF ranked retrieval.
+5. BM25 ranked retrieval.
+6. Semantic retrieval.
+
+### 2.5 Evaluation and Application
+
+Retrieval methods are evaluated using relevance judgments from NFCorpus.
+
+The Streamlit application provides an interactive interface for testing the different retrieval approaches.
 
 ## 3. Dataset
 
 ### 3.1 NFCorpus
 
-MedIR uses NFCorpus, a publicly available information retrieval dataset containing medical and nutritional documents.
+The project uses NFCorpus, a publicly available medical information retrieval dataset.
 
-The dataset provides:
-- Documents containing titles and abstracts.
-- Queries describing information needs.
-- Relevance judgments associating queries with relevant documents.
+The dataset contains medical documents, queries, and relevance judgments. It is suitable for evaluating information retrieval systems in the biomedical domain.
 
-The project uses the `nontopic-titles` query variant.
+The selected query variant is `nontopic-titles`.
 
-### 3.2 Processed collection
+The raw dataset includes:
 
-The processed collection contains:
+- `train.docs`, `dev.docs`, and `test.docs`
+- `train.nontopic-titles.queries`, `dev.nontopic-titles.queries`, and `test.nontopic-titles.queries`
+- `train.2-1-0.qrel`, `dev.2-1-0.qrel`, and `test.2-1-0.qrel`
+- `raw/stopwords.large`
 
-| Property | Value |
+### 3.2 Processed Dataset Statistics
+
+After preprocessing and merging the document collections, the system contains the following statistics:
+
+| Statistic | Value |
 |---|---:|
 | Unique documents | 3,633 |
-| Training queries | 1,141 |
-| Development queries | 144 |
-| Test queries | 144 |
-| Total processed tokens | 549,592 |
-| Vocabulary size | 16,454 |
-| Average document length | 151.28 tokens |
+| Total processed tokens | 496,738 |
+| Vocabulary size | 16,252 |
+| Average document length | 136.73 tokens |
 
-The processed documents contain:
-- Document ID
-- Title
-- Abstract
-- Preprocessed tokens
+The query and relevance-judgment collections are organized into three splits:
 
-### 3.3 Evaluation protocol
+| Split | Queries | Qrels |
+|---|---:|---:|
+| Training | 1,141 | 1,141 |
+| Development | 144 | 144 |
+| Testing | 144 | 144 |
+| **Total** | **1,429** | **1,429** |
 
-The processed document collection is the union of the unique document IDs found across the training, development, and test document sets.
+The processed document collection is the union of the unique documents referenced across the dataset splits. The same document collection is used for the different query splits; documents are not independently partitioned into training, development, and testing collections.
 
-The query and relevance-judgment files remain separated into training, development, and test splits.
+### 3.3 Processed Data Format
 
-Consequently, the evaluation uses the shared collection of 3,633 documents when searching the test queries. The test split refers to the queries and their relevance judgments, not to an independently held-out document collection.
+The processed dataset is stored in JSON files under `data/processed/`.
 
-This distinction is important when interpreting the experimental results.
+**documents.json**
 
----
+Each document contains:
+
+- `title`: document title.
+- `abstract`: document abstract.
+- `tokens`: preprocessed token list.
+
+**queries_train.json**, **queries_dev.json**, and **queries_test.json**
+
+Each query is represented by:
+
+- `original_text`: original query text.
+- `tokens`: preprocessed query tokens.
+
+**qrels_train.json**, **qrels_dev.json**, and **qrels_test.json**
+
+These files contain relevance judgments associating query identifiers with document identifiers and their relevance levels.
 
 ## 4. Text Preprocessing
 
+### 4.1 Preprocessing Pipeline
+
 The preprocessing pipeline is implemented in `src/preprocessing.py`.
 
-The same general preprocessing approach is applied to documents and queries to maintain consistency between indexed terms and search terms.
+It applies the following operations.
 
-### 4.1 Preprocessing operations
+**1. Lowercase Conversion**
 
-1. **Lowercasing:** Converts text to lowercase.
-2. **Tokenization:** Uses the regular expression `[a-z]+` to extract alphabetic tokens.
-3. **Stopword removal:** Removes English stopwords using the NLTK stopwords corpus.
-4. **Stemming:** Applies the Porter Stemmer to reduce words to their stems.
+All input text is converted to lowercase to ensure consistent processing.
 
-The default configuration enables stopword removal.
+**2. Tokenization**
 
-### 4.2 Example
+The system extracts alphabetic sequences using the regular expression:
 
-The preprocessing pipeline transforms text into normalized tokens suitable for indexing and retrieval.
+`[a-z]+`
 
-The system removes punctuation and numeric characters during tokenization. For example, terms containing numbers may be reduced to their alphabetic components.
+This removes punctuation, digits, and other non-alphabetic characters from the token stream.
 
-### 4.3 NLTK resource
+**3. Stopword Removal**
 
-The preprocessing module uses the NLTK English stopwords corpus. If this resource is unavailable locally, the implementation attempts to download it.
+The system uses the stopword list supplied with NFCorpus:
 
-An internet connection may therefore be required during the first execution in an environment where the resource has not already been downloaded.
+`data/raw/nfcorpus/nfcorpus/raw/stopwords.large`
 
----
+The list is loaded into a Python set to make membership checks efficient.
+
+Tokens matching the stopword list are removed.
+
+**4. Stemming**
+
+The Porter Stemmer from NLTK is applied to reduce words to their stems.
+
+For example, related word forms such as `studies`, `studying`, and `studied` can be reduced to a common stem.
+
+### 4.2 Preprocessing Implementation
+
+The main class is `TextPreprocessor`.
+
+Its responsibilities include:
+
+- Loading the stopword list.
+- Tokenizing input text.
+- Removing stopwords.
+- Applying stemming.
+- Returning processed tokens or a space-separated string.
+
+The module also exposes helper functions:
+
+- `preprocess_text(text)`
+- `preprocess_to_string(text)`
+
+The same preprocessing approach is used when constructing the document collection and processing lexical retrieval queries.
+
+### 4.3 Preprocessing Dependencies
+
+The preprocessing module uses:
+
+- Python regular expressions for tokenization.
+- NLTK's Porter Stemmer for stemming.
+- The NFCorpus `stopwords.large` file for stopword removal.
+
+The raw NFCorpus dataset must therefore be available locally for the default stopword configuration.
+
+NLTK is used for stemming; stopword removal does not depend on the NLTK English stopwords corpus.
 
 ## 5. Positional Inverted Index
 
-The positional inverted index is implemented in `src/indexing.py`.
+### 5.1 Index Structure
 
-An inverted index maps each vocabulary term to the documents in which it occurs. A positional index additionally records the positions of term occurrences within each document.
-
-### 5.1 Index structure
+The system implements a positional inverted index in `src/indexing.py`.
 
 For each term, the index stores:
+
+- Document frequency (DF).
 - Document identifiers.
-- Term positions within each document.
-- Document frequency information.
+- The positions where the term occurs in each document.
 
-It also maintains document lengths and collection-level statistics.
-
-### 5.2 Term frequency
-
-Term frequency represents the number of occurrences of a term in a document:
-
-\[
-TF(t,d)=f_{t,d}
-\]
-
-where \(f_{t,d}\) is the number of occurrences of term \(t\) in document \(d\).
-
-### 5.3 Document frequency
-
-Document frequency represents the number of documents containing a term:
-
-\[
-DF(t)=|\{d:t\in d\}|
-\]
-
-### 5.4 Document length
-
-The document length is the number of processed tokens in that document:
-
-\[
-|d|=\text{number of tokens in }d
-\]
-
-### 5.5 Index persistence
-
-The positional index can be serialized to JSON and loaded again.
-
-The stored information includes the postings, positions, document lengths, and collection statistics.
-
-This allows the application to reuse a previously constructed index rather than rebuilding it every time.
-
----
-
-## 6. Retrieval Methods
-
-MedIR implements six retrieval methods.
-
-### 6.1 Boolean Search
-
-Boolean retrieval supports logical operations over document sets.
-
-Supported operators include:
-
-- `AND`
-- `OR`
-- `NOT`
-
-Parentheses are supported to control the order of evaluation.
-
-Examples:
+Conceptually, the structure is:
 
 ```text
-cancer AND treatment
-cancer OR diabetes
-cancer AND NOT treatment
-(cancer OR diabetes) AND treatment
+term:
+    df: number of documents containing the term
+    postings:
+        document_id:
+            [position_1, position_2, ...]
 ```
-
-Boolean retrieval returns documents satisfying the logical expression rather than ranking them by a relevance score.
-
-### 6.2 Phrase Search
-
-Phrase search retrieves documents containing an exact sequence of query terms.
-
-The positional inverted index makes it possible to verify whether consecutive terms occur at the required positions.
 
 For example:
 
 ```text
-breast cancer treatment
+cancer:
+    df: 787
+    postings:
+        MED-10: [2, 5, 12, ...]
+        MED-20: [4, 9, ...]
 ```
 
-The phrase search requires the terms to occur consecutively and in the specified order.
+The example illustrates the structure; actual positions are obtained from the generated index.
 
-### 6.3 Proximity Search
+### 5.2 Index Statistics
 
-Proximity search retrieves documents in which query terms occur near each other.
+The updated positional index contains:
 
-Unlike exact phrase search, proximity search allows a specified positional distance between terms.
+| Statistic | Value |
+|---|---:|
+| Documents | 3,633 |
+| Vocabulary size | 16,252 |
+| Total tokens | 496,738 |
+| Average document length | 136.73 |
+| Total postings | 296,004 |
 
-The positional index is used to verify term positions and their relative ordering.
+The serialized index is saved in:
 
-### 6.4 TF-IDF Retrieval
+`data/processed/positional_index.json`
 
-TF-IDF combines term frequency and inverse document frequency.
+### 5.3 Index Construction
 
-The inverse document frequency is calculated as:
+The indexing process:
+
+1. Loads the processed document collection.
+2. Iterates through each document's token sequence.
+3. Records each term's document identifier and token positions.
+4. Calculates document frequencies.
+5. Serializes the resulting index to JSON.
+
+The index can subsequently be loaded by the retrieval components without rebuilding it.
+
+### 5.4 Index Validation
+
+The index-building process verifies that the generated index can be saved and loaded successfully.
+
+The validation checks include:
+
+- Document count.
+- Vocabulary size.
+- Total token count.
+- Posting structure.
+- Document frequencies and term positions.
+
+## 6. Retrieval Methods
+
+MedIR implements six retrieval approaches.
+
+### 6.1 Boolean Retrieval
+
+Boolean retrieval is implemented in `src/boolean_search.py`.
+
+It supports:
+
+- AND
+- OR
+- NOT
+
+AND retrieves documents containing all specified terms.
+
+OR retrieves documents containing at least one of the specified terms.
+
+NOT excludes documents containing the specified term.
+
+Boolean retrieval is based on set operations over document postings.
+
+### 6.2 Phrase Retrieval
+
+Phrase retrieval is implemented in `src/phrase_search.py`.
+
+It uses positional information from the inverted index to identify documents containing consecutive query terms in the specified order.
+
+For example, the phrase:
+
+`"breast cancer"`
+
+matches a document only when the corresponding terms occur consecutively and in the correct order.
+
+This approach is more restrictive than ordinary Boolean AND retrieval.
+
+### 6.3 Proximity Retrieval
+
+Proximity retrieval is implemented in `src/proximity_search.py`.
+
+It uses positional information to identify documents in which query terms occur within a specified distance.
+
+The implementation supports ordered proximity matching.
+
+This allows the system to retrieve documents where terms occur near one another rather than requiring them to be consecutive.
+
+### 6.4 TF-IDF Ranked Retrieval
+
+TF-IDF retrieval is implemented in `src/tfidf.py`.
+
+It assigns a weight to each query term based on its frequency within a document and its inverse document frequency.
+
+The term-weighting formula follows the formula presented in Lecture 6, *Ranked IR*, for the coursework:
 
 \[
-IDF(t)=\log\left(\frac{N}{DF(t)}\right)
+w_{t,d} =
+(1+\log_{10}(tf_{t,d}))
+\times
+\log_{10}\left(\frac{N}{df_t}\right)
 \]
 
-where:
+Where:
 
-- \(N\) is the number of documents.
-- \(DF(t)\) is the number of documents containing term \(t\).
+- \(tf_{t,d}\): frequency of term \(t\) in document \(d\).
+- \(df_t\): number of documents containing term \(t\).
+- \(N\): total number of indexed documents.
 
-The document and query representations are compared using cosine similarity:
+The document score for a query is:
 
 \[
-\operatorname{cosine}(q,d)=
-\frac{q\cdot d}{\|q\|\|d\|}
+Score(q,d)=
+\sum_{t\in q\cap d} w_{t,d}
 \]
 
-Documents are ranked according to their similarity scores.
+The implementation uses base-10 logarithms and does not apply IDF smoothing.
 
-### 6.5 BM25 Retrieval
+The scoring function uses the set of distinct query terms, so repeated occurrences of a query term do not multiply its contribution.
 
-BM25 is a probabilistic ranking function that considers term frequency, inverse document frequency, and document length normalization.
+Documents are ranked in descending order of their scores.
 
-The implementation uses the standard BM25 formulation:
+### 6.5 BM25 Ranked Retrieval
+
+BM25 is implemented in `src/bm25.py`.
+
+BM25 is a probabilistic ranking function that considers:
+
+- Term frequency.
+- Inverse document frequency.
+- Document length.
+- Average document length.
+
+The standard BM25 scoring function is:
 
 \[
-BM25(q,d)=
+Score(q,d)=
 \sum_{t\in q}
 IDF(t)
-\frac{f(t,d)(k_1+1)}
-{f(t,d)+k_1\left(1-b+b\frac{|d|}{avgdl}\right)}
+\cdot
+\frac{tf_{t,d}(k_1+1)}
+{tf_{t,d}+k_1
+\left(1-b+b\frac{|d|}{avgdl}\right)}
 \]
 
-where:
+Where:
 
-- \(f(t,d)\) is the frequency of term \(t\) in document \(d\).
-- \(|d|\) is the document length.
-- \(avgdl\) is the average document length.
-- \(k_1\) controls term-frequency saturation.
-- \(b\) controls document-length normalization.
+- \(tf_{t,d}\): frequency of term \(t\) in document \(d\).
+- \(|d|\): document length.
+- \(avgdl\): average document length.
+- \(k_1\): term-frequency saturation parameter.
+- \(b\): document-length normalization parameter.
 
-BM25 ranks documents according to their calculated relevance scores.
+BM25 provides an alternative to the coursework TF-IDF scoring model and is included for comparative evaluation.
 
 ### 6.6 Semantic Retrieval
 
 Semantic retrieval is implemented in `src/semantic_search.py`.
 
-It uses the Sentence Transformers library and the `all-MiniLM-L6-v2` embedding model.
+It uses the Sentence Transformers model:
 
-The process consists of:
+`sentence-transformers/all-MiniLM-L6-v2`
 
-1. Combining each document's title and abstract.
-2. Encoding documents into dense vector representations.
-3. Normalizing the resulting embeddings.
-4. Encoding the user's query.
-5. Calculating cosine similarity through the dot product of normalized vectors.
+The model converts documents and queries into dense vector representations.
+
+For document representation, the system uses the document title and abstract.
+
+The generated embeddings are normalized, allowing cosine similarity to be calculated using the dot product between normalized vectors.
+
+The semantic retrieval process consists of:
+
+1. Loading the processed documents.
+2. Encoding document title and abstract text.
+3. Generating normalized document embeddings.
+4. Encoding the input query.
+5. Computing cosine similarity.
 6. Ranking documents by similarity.
 
-The generated document embeddings are stored in a compressed NPZ file to avoid repeatedly encoding the entire collection.
+Document embeddings are saved in:
 
-Semantic retrieval can identify similarity beyond exact keyword overlap, although its effectiveness depends on the embedding model and the characteristics of the dataset.
+`outputs/semantic_embeddings.npz`
 
----
+The generation process is implemented in:
+
+`src/generate_semantic_embeddings.py`
+
+The regenerated embedding matrix contains:
+
+| Property | Value |
+|---|---:|
+| Documents | 3,633 |
+| Embedding dimensions | 384 |
+| Model | all-MiniLM-L6-v2 |
+| Matrix shape | 3,633 × 384 |
+
+Semantic retrieval provides an additional retrieval approach that can identify conceptual similarities beyond exact term matching.
 
 ## 7. Evaluation Methodology
 
-The three ranked retrieval models are evaluated using the 144 test queries:
+### 7.1 Test Collection
 
-- TF-IDF
-- BM25
-- Semantic retrieval
+The evaluation uses the NFCorpus test split:
 
-The evaluation implementation is located in `src/evaluation.py`.
+- Test queries: 144.
+- Queries with relevance judgments: 144.
+- Indexed documents: 3,633.
 
-### 7.1 Precision@k
+The evaluation compares TF-IDF, BM25, and semantic retrieval.
 
-Precision@k measures the proportion of the top \(k\) retrieved documents that are relevant:
+### 7.2 Evaluation Metrics
+
+The following metrics are used.
+
+**Precision@5**
+
+The proportion of relevant documents among the top five retrieved documents.
 
 \[
-P@k=\frac{\text{Relevant documents in top }k}{k}
+P@5 =
+\frac{\text{Relevant documents in top 5}}{5}
 \]
 
-### 7.2 Recall@k
+**Precision@10**
 
-Recall@k measures the proportion of all relevant documents retrieved within the first \(k\) results:
+The proportion of relevant documents among the top ten retrieved documents.
 
 \[
-R@k=
-\frac{\text{Relevant documents in top }k}
+P@10 =
+\frac{\text{Relevant documents in top 10}}{10}
+\]
+
+**Recall@10**
+
+The proportion of all relevant documents retrieved within the top ten results.
+
+\[
+R@10 =
+\frac{\text{Relevant documents in top 10}}
 {\text{Total relevant documents}}
 \]
 
-### 7.3 F1@k
+**F1@10**
 
-F1 combines precision and recall using their harmonic mean:
-
-\[
-F1@k=
-2\frac{P@k\cdot R@k}{P@k+R@k}
-\]
-
-### 7.4 Mean Average Precision
-
-Average Precision measures the ranking quality by considering precision at the ranks where relevant documents occur.
-
-Mean Average Precision is the mean of Average Precision across evaluated queries:
+The harmonic mean of Precision@10 and Recall@10.
 
 \[
-MAP=\frac{1}{Q}\sum_{q=1}^{Q}AP(q)
+F1@10 =
+2 \cdot
+\frac{P@10 \cdot R@10}
+{P@10+R@10}
 \]
 
-### 7.5 Mean Reciprocal Rank
+**Mean Average Precision (MAP)**
 
-Reciprocal Rank measures the position of the first relevant result:
+MAP measures ranking quality by averaging Average Precision across all evaluated queries.
 
-\[
-RR(q)=\frac{1}{rank_q}
-\]
+**Mean Reciprocal Rank (MRR)**
 
-Mean Reciprocal Rank averages this value across queries.
+MRR evaluates how early the first relevant document appears in the ranked results.
 
-### 7.6 Normalized Discounted Cumulative Gain
+**Normalized Discounted Cumulative Gain (nDCG@10)**
 
-nDCG evaluates ranking quality while accounting for graded relevance.
+nDCG@10 evaluates ranking quality while accounting for the positions and graded relevance of retrieved documents.
 
-The implementation uses exponential gain:
+### 7.3 Evaluation Implementation
 
-\[
-DCG@k=
-\sum_{i=1}^{k}
-\frac{2^{rel_i}-1}{\log_2(i+1)}
-\]
+Evaluation is implemented in:
 
-The normalized value is:
+- `src/evaluation.py`
+- `src/run_evaluation.py`
 
-\[
-nDCG@k=\frac{DCG@k}{IDCG@k}
-\]
+The evaluation script loads the test queries, relevance judgments, positional index, and semantic embeddings.
 
-where \(IDCG@k\) represents the ideal DCG for the query.
+The three ranked retrieval methods are evaluated against the same test collection and relevance judgments.
 
----
+The results are exported to:
+
+`outputs/retrieval_comparison.csv`
 
 ## 8. Experimental Results
 
-The following results were obtained from the project's saved retrieval comparison output.
+### 8.1 Retrieval Effectiveness
 
-All three models were evaluated on the same 144 test queries.
+The following results were obtained after applying the updated NFCorpus stopword preprocessing, rebuilding the processed dataset and positional index, and regenerating semantic embeddings.
 
-### 8.1 Quantitative comparison
+The TF-IDF implementation follows the weighting formula specified in Lecture 6.
 
 | Metric | TF-IDF | BM25 | Semantic |
 |---|---:|---:|---:|
-| Precision@5 | 0.259722 | 0.279167 | **0.306944** |
-| Precision@10 | 0.202778 | 0.221528 | **0.246528** |
-| Recall@10 | 0.140924 | 0.151559 | **0.166649** |
-| F1@10 | 0.119206 | 0.129048 | **0.147167** |
-| MAP | 0.123952 | 0.137133 | **0.166346** |
-| MRR | 0.503246 | 0.532337 | **0.550211** |
-| nDCG@10 | 0.265042 | 0.302457 | **0.320016** |
+| Precision@5 | 0.273611 | 0.276389 | **0.306944** |
+| Precision@10 | 0.213194 | 0.218750 | **0.246528** |
+| Recall@10 | 0.138114 | 0.144494 | **0.166649** |
+| F1@10 | 0.123547 | 0.127318 | **0.147167** |
+| MAP | 0.136895 | 0.136497 | **0.166346** |
+| MRR | 0.538304 | 0.532869 | **0.550211** |
+| nDCG@10 | 0.296455 | 0.301580 | **0.320016** |
 
-### 8.2 Results interpretation
+### 8.2 Results Discussion
 
-Semantic retrieval achieved the highest value across all seven reported evaluation metrics.
+The experimental results show that semantic retrieval achieves the highest value across all seven reported effectiveness metrics.
 
-BM25 outperformed TF-IDF across the same metrics.
+Its Precision@5 is 0.306944, compared with 0.276389 for BM25 and 0.273611 for TF-IDF.
 
-These results indicate that semantic representations provided the strongest retrieval effectiveness in this experiment, while BM25 offered an improvement over the traditional TF-IDF approach.
+Semantic retrieval also achieves the highest Recall@10, F1@10, MAP, MRR, and nDCG@10.
 
-The results should be interpreted within the scope of the selected dataset, preprocessing pipeline, embedding model, and test-query configuration.
+BM25 performs better than TF-IDF in:
 
-### 8.3 Execution time
+- Precision@5.
+- Precision@10.
+- Recall@10.
+- F1@10.
+- nDCG@10.
 
-The saved experiment also recorded the following execution times:
+TF-IDF achieves slightly higher MAP and MRR than BM25.
 
-| Method | Recorded time (seconds) |
+These results suggest that semantic retrieval provides the strongest overall ranking effectiveness in this experiment, while BM25 and TF-IDF remain useful lexical retrieval baselines.
+
+### 8.3 Execution Time
+
+The measured execution times are:
+
+| Method | Execution Time (seconds) |
 |---|---:|
-| TF-IDF | 0.3792423 |
-| BM25 | 0.3990628 |
-| Semantic | 2.4973041 |
+| TF-IDF | 0.336866 |
+| BM25 | 0.472753 |
+| Semantic | 1.817842 |
 
-These are measurements from a particular execution, not universal performance guarantees. Hardware, model loading, caching, and execution conditions can affect the timings.
+TF-IDF is the fastest method in this experiment, followed by BM25.
 
----
+Semantic retrieval takes longer because it performs query embedding generation and similarity calculations against the document embedding collection.
+
+These times correspond to the current evaluation environment and should not be interpreted as hardware-independent benchmarks.
+
+### 8.4 Results Interpretation
+
+The results illustrate the difference between lexical and semantic retrieval.
+
+Lexical approaches rank documents according to term statistics and matching terms. Semantic retrieval uses dense representations to capture contextual and conceptual similarities.
+
+Although semantic retrieval achieves the best effectiveness metrics, it has a higher execution cost.
+
+The results therefore demonstrate a trade-off between retrieval effectiveness and execution time.
 
 ## 9. Streamlit Application
 
@@ -418,51 +583,27 @@ The interactive interface is implemented in:
 
 `app/streamlit_app.py`
 
-The application integrates the six retrieval methods into a single interface.
+The application allows users to interact with the retrieval system without directly executing individual Python modules.
 
-### 9.1 Main capabilities
+Its main functionality includes:
 
-- Enter a medical search query.
-- Select a retrieval method.
-- Configure the number of displayed results.
-- View matching documents.
-- Inspect document titles and abstracts.
-- View relevance scores where applicable.
-- See the total number of matching or ranked documents.
-- Compare the requested result limit with the displayed result count.
+- Entering a medical query.
+- Selecting a retrieval method.
+- Displaying retrieved documents.
+- Viewing ranking scores where applicable.
+- Comparing retrieval approaches.
 
-### 9.2 Result-count handling
+The application provides a practical demonstration of the implemented retrieval methods.
 
-The application distinguishes between:
+To launch the application:
 
-- Total matching or ranked documents.
-- Number of documents displayed.
-- Requested result limit.
-- Selected retrieval method.
-
-For ranked methods, the application evaluates the collection and displays the requested number of top results.
-
-For Boolean, phrase, and proximity search, the application displays the number of documents satisfying the corresponding retrieval condition.
-
-For semantic retrieval, the total represents the number of documents ranked by the model. It should not be interpreted as a count of documents exceeding a relevance threshold.
-
-### 9.3 Launching the application
-
-From the project root:
-
-```powershell
-python main.py
+```bash
+streamlit run app/streamlit_app.py
 ```
-
-Alternatively:
-
-```powershell
-python -m streamlit run app/streamlit_app.py
-```
-
----
 
 ## 10. Project Structure
+
+The project is organized as follows:
 
 ```text
 MedIR/
@@ -478,6 +619,7 @@ MedIR/
 ├── data/
 │   ├── raw/
 │   │   └── nfcorpus/
+│   │
 │   └── processed/
 │       ├── documents.json
 │       ├── positional_index.json
@@ -495,7 +637,15 @@ MedIR/
 ├── outputs/
 │   ├── retrieval_comparison.csv
 │   ├── semantic_embeddings.npz
+│   │
 │   └── corpus_analysis/
+│       ├── analysis_summary.json
+│       ├── zipf_frequencies.csv
+│       ├── zipf_law.png
+│       ├── heap_law_data.csv
+│       ├── heap_law.png
+│       ├── leading_digit_distribution.csv
+│       └── leading_digit_distribution.png
 │
 ├── src/
 │   ├── preprocessing.py
@@ -509,13 +659,16 @@ MedIR/
 │   ├── tfidf.py
 │   ├── bm25.py
 │   ├── semantic_search.py
+│   ├── generate_semantic_embeddings.py
 │   ├── evaluation.py
 │   ├── run_evaluation.py
 │   ├── corpus_analysis.py
-│   └── ...
+│   ├── inspect_corpus_overlap.py
+│   ├── inspect_query_variants.py
+│   ├── validate_raw_documents.py
+│   └── validate_retrieval_setup.py
 │
 └── tests/
-    ├── __init__.py
     ├── test_preprocessing.py
     ├── test_dataset_loader.py
     ├── test_indexing.py
@@ -529,167 +682,262 @@ MedIR/
     └── test_corpus_analysis.py
 ```
 
----
+The raw dataset is kept locally and excluded from version control.
 
 ## 11. Automated Testing
 
-The project uses Python's built-in `unittest` framework.
+The project includes an automated test suite implemented using Python's `unittest` framework.
 
-The test suite covers:
+The tests cover:
 
 - Text preprocessing.
-- Dataset loading and validation.
-- Positional index construction and persistence.
-- Boolean query processing.
+- Dataset loading.
+- Positional index construction.
+- Boolean retrieval.
 - Phrase retrieval.
 - Proximity retrieval.
-- TF-IDF scoring and ranking.
-- BM25 scoring and ranking.
-- Semantic embedding and retrieval behavior.
+- TF-IDF scoring.
+- BM25 scoring.
+- Semantic retrieval.
 - Evaluation metrics.
 - Corpus analysis.
 
-The tests include synthetic test cases, mocked model components, and integration checks against the actual NFCorpus data.
+The full test suite is executed using:
 
-### 11.1 Running the tests
-
-From the project root:
-
-```powershell
+```bash
 python -m unittest discover -s tests -v
 ```
 
-### 11.2 Verified test results
+### 11.1 Latest Test Results
 
-The complete test suite was executed successfully:
-
-**173 tests passed.**
+The latest full test execution produced:
 
 ```text
-Ran 173 tests in 2.106s
+Ran 187 tests in 1.020s
 
 OK
 ```
 
-This confirms the behavior covered by the current automated tests. It does not replace testing the application in every possible environment.
+All 187 tests passed successfully.
 
----
+This verifies the tested behavior of the main project components after the preprocessing and indexing updates.
 
 ## 12. Corpus Analysis
 
-The project also includes corpus statistics and analysis implemented in `src/corpus_analysis.py`.
+Corpus analysis is implemented in:
+
+`src/corpus_analysis.py`
+
+It examines the statistical properties of the processed document collection and produces numerical results, CSV files, and visualizations.
 
 ### 12.1 Zipf's Law
 
 Zipf's Law describes the relationship between a term's frequency and its rank in a collection.
 
-The analysis generates term-frequency statistics and a log-log visualization.
+The analysis counts the occurrences of each term and sorts terms by decreasing frequency.
+
+The updated collection contains:
+
+| Statistic | Value |
+|---|---:|
+| Total tokens | 496,738 |
+| Vocabulary size | 16,252 |
+
+The most frequent terms include:
+
+| Rank | Term | Frequency |
+|---:|---|---:|
+| 1 | studi | 5,410 |
+| 2 | risk | 4,057 |
+| 3 | effect | 3,802 |
+| 4 | abstract | 3,655 |
+| 5 | cancer | 3,414 |
+| 6 | intak | 3,151 |
+| 7 | diet | 3,136 |
+| 8 | increas | 2,936 |
+| 9 | pubm | 2,834 |
+| 10 | ncbi | 2,777 |
+
+The frequency distribution is visualized in `zipf_law.png`.
+
+The complete frequency list is exported to `zipf_frequencies.csv`.
 
 ### 12.2 Heap's Law
 
-Heap's Law describes vocabulary growth as the collection size increases:
+Heap's Law models vocabulary growth as the collection size increases.
+
+The model is:
 
 \[
-V(T)=K T^\beta
+V(T)=K \cdot T^\beta
 \]
 
-where:
+Where:
 
-- \(V(T)\) is the vocabulary size.
-- \(T\) is the number of tokens.
-- \(K\) and \(\beta\) are estimated parameters.
+- \(V(T)\): vocabulary size after processing \(T\) tokens.
+- \(T\): number of processed tokens.
+- \(K\): scaling constant.
+- \(\beta\): vocabulary growth exponent.
 
-The observed estimates were:
+The parameters are estimated using linear regression on logarithmically transformed sample points.
+
+The updated analysis produces:
 
 | Parameter | Value |
 |---|---:|
-| K | 17.621311 |
-| β | 0.517318 |
+| K | 15.559321 |
+| β | 0.530034 |
+| Sample points | 51 |
+| Total tokens | 496,738 |
+| Final vocabulary | 16,252 |
 
-### 12.3 Bag-of-Words statistics
+The fitted curve and observed vocabulary growth are visualized in `heap_law.png`.
 
-The sparse document-term representation has the following dimensions:
+The sample data are exported to `heap_law_data.csv`.
 
-| Property | Value |
+### 12.3 Bag-of-Words Representation
+
+The system constructs a sparse document-term frequency representation.
+
+Each document is represented by a dictionary containing the terms occurring in that document and their corresponding frequencies.
+
+The resulting statistics are:
+
+| Statistic | Value |
 |---|---:|
 | Documents | 3,633 |
-| Vocabulary terms | 16,454 |
-| Non-zero entries | 331,558 |
-| Matrix density | 0.554655% |
+| Vocabulary size | 16,252 |
+| Matrix dimensions | 3,633 × 16,252 |
+| Non-zero entries | 296,004 |
+| Matrix density | 0.501332% |
 
-Sparse representation avoids storing the many zero-valued document-term entries.
+The matrix density is calculated as:
 
-### 12.4 Leading-digit analysis
+\[
+Density =
+\frac{\text{Non-zero entries}}
+{\text{Total possible entries}}
+\]
 
-The project also analyzes leading digits found in the original document titles and abstracts.
+The low density indicates that most possible document-term combinations contain zero occurrences.
 
-This analysis is descriptive and is not presented as a formal Benford's Law hypothesis test.
+A sparse dictionary representation is therefore more suitable than storing the complete dense matrix.
 
-### 12.5 Running corpus analysis
+### 12.4 Leading-Digit Analysis
 
-```powershell
-python -m src.corpus_analysis
-```
+The analysis extracts numeric expressions from document titles and abstracts and identifies their first non-zero digit.
 
-The generated figures, CSV files, and summary are stored in:
+A total of 47,586 numeric values were analyzed.
+
+The observed distribution is:
+
+| Leading Digit | Frequency | Percentage |
+|---:|---:|---:|
+| 1 | 14,526 | 30.53% |
+| 2 | 9,739 | 20.47% |
+| 3 | 5,058 | 10.63% |
+| 4 | 3,524 | 7.41% |
+| 5 | 3,661 | 7.69% |
+| 6 | 2,860 | 6.01% |
+| 7 | 2,190 | 4.60% |
+| 8 | 2,101 | 4.42% |
+| 9 | 3,927 | 8.25% |
+
+The results are exported to `leading_digit_distribution.csv` and visualized in `leading_digit_distribution.png`.
+
+This experiment describes the numerical distribution in the document collection. It does not establish that the data follow Benford's Law, since the collection consists of heterogeneous scientific text rather than a naturally generated numerical dataset.
+
+### 12.5 Generated Analysis Files
+
+The corpus analysis generates:
+
+- `analysis_summary.json`
+- `zipf_frequencies.csv`
+- `zipf_law.png`
+- `heap_law_data.csv`
+- `heap_law.png`
+- `leading_digit_distribution.csv`
+- `leading_digit_distribution.png`
+
+All files are stored under:
 
 `outputs/corpus_analysis/`
 
----
-
 ## 13. Dependencies
 
-The project uses the following direct Python dependencies:
+The main project dependencies include:
 
-- NumPy
-- NLTK
-- Sentence Transformers
-- Streamlit
-- Matplotlib
+| Dependency | Purpose |
+|---|---|
+| Python | Main programming language |
+| NumPy | Numerical operations and embedding storage |
+| NLTK | Porter stemming |
+| Sentence Transformers | Semantic embeddings |
+| PyTorch | Model execution |
+| Streamlit | Interactive application |
+| Matplotlib | Corpus-analysis visualizations |
 
-Sentence Transformers also installs its required supporting packages through dependency resolution.
-
-The exact dependency specifications are maintained in `requirements.txt`.
-
----
+The dependencies are listed in `requirements.txt`.
 
 ## 14. Limitations
 
-The current implementation has several limitations:
+Despite implementing multiple retrieval approaches, the current system has several limitations.
 
-1. **English-oriented preprocessing:** The tokenizer, stopword list, and Porter Stemmer are designed for English text.
-2. **Dataset scope:** Experimental conclusions are based on NFCorpus and the selected query variant.
-3. **Semantic model dependency:** Semantic retrieval depends on the selected pretrained embedding model.
-4. **Computational cost:** Semantic retrieval requires model inference and is more computationally expensive than the lexical methods in the recorded experiment.
-5. **Shared document collection:** The test queries are evaluated against the shared 3,633-document collection rather than an independently held-out document collection.
-6. **No relevance threshold:** Semantic results are ranked across the collection without a defined similarity cutoff.
-7. **Evaluation coverage:** The quantitative comparison focuses on TF-IDF, BM25, and semantic retrieval. Boolean, phrase, and proximity search are covered by functional tests rather than included in the same ranked-model comparison.
+### 14.1 English-Oriented Preprocessing
 
----
+The tokenizer uses an English alphabetic regular expression, the stopword list is the English NFCorpus-provided list, and the Porter Stemmer is designed for English.
+
+The preprocessing pipeline is therefore not suitable for all languages without modification.
+
+### 14.2 Dataset Scope
+
+The system relies on NFCorpus, which is a specific biomedical collection.
+
+Its retrieval performance may differ on larger or more diverse medical collections.
+
+### 14.3 Semantic Model Limitations
+
+The semantic model is a general-purpose sentence embedding model rather than a model specifically fine-tuned for medical information retrieval.
+
+A domain-specific model may improve retrieval effectiveness.
+
+### 14.4 Computational Cost
+
+Semantic retrieval requires embedding generation and similarity calculations.
+
+This introduces additional computational cost compared with traditional lexical retrieval.
+
+### 14.5 Retrieval Evaluation
+
+The reported effectiveness metrics depend on the selected dataset, query split, relevance judgments, and evaluation configuration.
+
+They should not be generalized to all medical information retrieval applications.
 
 ## 15. Future Improvements
 
-Potential future improvements include:
+Several improvements could extend the current system:
 
-- Supporting multilingual and specialized medical preprocessing.
-- Evaluating additional sentence embedding models.
-- Optimizing semantic retrieval for larger collections.
-- Introducing more advanced query expansion techniques.
-- Adding filters based on document metadata.
-- Improving result explanations and relevance visualization.
-- Conducting further experiments on additional medical information retrieval datasets.
-- Extending evaluation with more detailed efficiency and scalability measurements.
-
-These are proposed extensions and are not claimed as implemented functionality.
-
----
+1. **Medical Domain Embeddings:** Experiment with biomedical sentence embedding models.
+2. **Query Expansion:** Expand queries using medical terminology and synonyms.
+3. **Hybrid Retrieval:** Combine lexical and semantic scores to benefit from both approaches.
+4. **Relevance Feedback:** Allow users to provide feedback to improve subsequent retrieval.
+5. **Performance Optimization:** Introduce caching and more efficient similarity search.
+6. **Larger Collections:** Evaluate the system on larger biomedical document collections.
+7. **Advanced Ranking:** Investigate learning-to-rank approaches.
+8. **Improved Interface:** Add filters, document highlighting, and more detailed ranking explanations.
 
 ## 16. Conclusion
 
-MedIR provides an integrated medical information retrieval system combining classical lexical retrieval, positional search, and semantic retrieval.
+MedIR demonstrates the implementation of a modular medical information retrieval system using several traditional and modern retrieval techniques.
 
-The project implements preprocessing, positional indexing, six retrieval approaches, quantitative evaluation, corpus analysis, and an interactive Streamlit application.
+The project includes text preprocessing, positional inverted indexing, Boolean retrieval, phrase and proximity searching, TF-IDF, BM25, semantic retrieval, and systematic evaluation.
 
-Experimental results on the NFCorpus test queries show that semantic retrieval achieved the strongest performance among the three evaluated ranked retrieval models, followed by BM25 and TF-IDF.
+The updated processed collection contains 3,633 documents, 496,738 tokens, and 16,252 unique terms.
 
-The project demonstrates the implementation and comparison of multiple information retrieval techniques within a unified medical document search system.
+Experimental results show that semantic retrieval achieves the strongest effectiveness across the seven reported evaluation metrics, while TF-IDF provides the fastest execution time.
+
+The project also includes corpus analysis using Zipf's Law, Heap's Law, Bag-of-Words statistics, and leading-digit frequency analysis.
+
+Finally, the automated test suite reports 187 successful tests, providing verification of the implemented components.
+
+Overall, MedIR provides a practical demonstration of information retrieval concepts applied to medical documents and establishes a foundation for further experimentation with hybrid and domain-specific retrieval techniques.

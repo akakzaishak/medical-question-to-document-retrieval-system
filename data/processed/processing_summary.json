@@ -9,23 +9,23 @@
         "porter_stemming"
     ],
     "document_count": 3633,
-    "total_document_tokens": 549592,
-    "average_document_tokens": 151.28,
+    "total_document_tokens": 496738,
+    "average_document_tokens": 136.73,
     "query_statistics": {
         "train": {
             "queries": 1141,
             "queries_with_qrels": 1141,
-            "tokens": 4598
+            "tokens": 4248
         },
         "dev": {
             "queries": 144,
             "queries_with_qrels": 144,
-            "tokens": 584
+            "tokens": 535
         },
         "test": {
             "queries": 144,
             "queries_with_qrels": 144,
-            "tokens": 556
+            "tokens": 513
         }
     }
 }
